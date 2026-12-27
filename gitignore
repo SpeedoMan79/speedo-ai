@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Environment files (real values stay out of Git)
+.env
+.env.*
+*.env
+!.env.example
+
+# Logs
+npm-debug.log*
+*.log
+
+# Temporary files
+tmp/
+*.tmp
+*.swp
+*~

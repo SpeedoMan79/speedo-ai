@@ -1,0 +1,111 @@
+import express from 'express';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { corsGuard, rateLimit, requirePasscode, validateChat } from './security.js';
+import { streamReply, describeError } from './gemini.js';
+
+// Stop at startup if a required setting is missing
+for (const name of ['GEMINI_API_KEY', 'APP_PASSCODE']) {
+  if (!process.env[name]) {
+    console.error(`Missing environment variable: ${name}`);
+    process.exit(1);
+  }
+}
+
+const PORT = process.env.PORT || 3000;
+const TIMEOUT_MS = 120_000;
+const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
+const app = express();
+
+app.disable('x-powered-by');
+app.set('trust proxy', 1); // Render runs one proxy in front of the app
+
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+  });
+  next();
+});
+
+app.get('/healthz', (req, res) => res.json({ ok: true }));
+
+app.use('/api', corsGuard);
+
+// Order matters: limit attempts, check the passcode, then read the body
+app.post(
+  '/api/chat',
+  rateLimit,
+  requirePasscode,
+  express.json({ limit: '256kb' }),
+  validateChat,
+  async (req, res) => {
+    const { mode, messages } = req.chat;
+    const stop = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; stop.abort(); }, TIMEOUT_MS);
+    // Fires if the user presses Stop or closes the page
+    res.on('close', () => stop.abort());
+
+    const send = (event) => {
+      if (!res.headersSent) {
+        res.writeHead(200, {
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'no-cache, no-transform',
+          'X-Accel-Buffering': 'no',
+        });
+      }
+      res.write(`data: ${JSON.stringify(event)}\n\n`);
+    };
+
+    try {
+      let gotText = false;
+      for await (const text of streamReply({ mode, messages, signal: stop.signal })) {
+        if (stop.signal.aborted) break;
+        gotText = true;
+        send({ type: 'delta', text });
+      }
+      if (stop.signal.aborted) throw new Error('Request aborted');
+      if (!gotText) throw new Error('Empty reply');
+      send({ type: 'done' });
+      res.end();
+    } catch (err) {
+      if (res.destroyed) return; // the user has already left
+      const info = timedOut
+        ? { status: 504, code: 'timeout', message: 'The reply took too long. Please try again.' }
+        : describeError(err);
+      console.error('Chat error:', info.code, err?.status ?? '', err?.message);
+      if (res.headersSent) {
+        send({ type: 'error', code: info.code, message: info.message });
+        res.end();
+      } else {
+        res.status(info.status).json({ error: { code: info.code, message: info.message } });
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+  },
+);
+
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: { code: 'not_found', message: 'Unknown API route.' } });
+});
+
+app.use(express.static(publicDir));
+
+// Bad JSON, oversized requests and unexpected errors
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = err.status >= 400 && err.status < 500 ? err.status : 500;
+  const message = status === 413 ? 'This conversation is too large. Start a new chat.'
+    : status < 500 ? 'The request could not be read.'
+    : 'Something went wrong on the server.';
+  if (status === 500) console.error(err);
+  res.status(status).json({ error: { code: status === 500 ? 'server_error' : 'bad_request', message } });
+});
+
+app.listen(PORT, '0.0.0.0', (error) => {
+  if (error) throw error;
+  console.log(`Speedo AI listening on port ${PORT}`);
+});
