@@ -1,0 +1,25 @@
+:root{--bg:#1e1f22;--panel:#2a2c30;--line:#3b3e44;--text:#e9e7e2;--mute:#a5a39d;--blue:#4f6f8f;--glow:#9bbbd4;--code:#17181b}
+body[data-skin=light]{--bg:#faf8f4;--panel:#f0ede6;--line:#ded9cf;--text:#292a2d;--mute:#6b6861;--blue:#416482;--glow:#365975;--code:#25272b}
+.app{max-width:768px}#log{padding:18px 16px}form{border-radius:24px}
+.ai{white-space:normal}.ai table{display:block;overflow-x:auto;border-collapse:collapse}.ai td,.ai th{border:1px solid var(--line);padding:4px 8px}
+.ai p,.ai ul,.ai ol,.ai pre{margin-bottom:10px}.ai ul,.ai ol{padding-left:22px}
+.act{display:inline-block;margin-right:14px}
+#pills{display:flex;gap:6px;padding:0 16px 6px}#pills button{min-height:30px;padding:0 14px;border:1px solid var(--line);border-radius:99px;font-size:13px}
+#pills .on{background:var(--blue);color:#fff}#pills :disabled{opacity:.4}#model{display:none}
+#notice{background:var(--panel);border-radius:12px;padding:8px 12px}
+#announce{cursor:pointer}#announce::after{content:' ✕';color:var(--mute)}
+#prefs{margin:auto;width:min(480px,92%);border-radius:18px;padding:16px}#prefs textarea{width:100%;border:1px solid var(--line);border-radius:12px;margin:10px 0}
+#errors{overflow-x:auto}#errors table{width:100%;font-size:12px;border-collapse:collapse}#errors td{border-top:1px solid var(--line);padding:6px;vertical-align:top}
+/* Touch polish: no tap flash, no square box inside rounded fields */
+*{-webkit-tap-highlight-color:transparent}
+textarea:focus,textarea:focus-visible,input:focus,input:focus-visible,select:focus-visible,.brand:focus{outline:0}
+input:focus,select:focus-visible,.card textarea:focus,#prefs textarea:focus{border-color:var(--blue)}
+form{flex-wrap:wrap;gap:4px;margin:0 12px 12px;padding:8px 10px;border-radius:24px}
+form:focus-within{border-color:var(--mute)}
+form textarea{flex:1 0 100%;padding:6px 8px}
+form #pills{flex:1;padding:0;align-items:center}
+form .icon,form .send{width:40px;height:40px;min-height:40px}
+#announce{padding:6px 12px;font-size:12px}
+button:active{opacity:.7}
+form textarea{order:-1}
+#preview{margin:auto;width:96%;height:85%;padding:8px}#preview iframe{width:100%;height:calc(100% - 44px);border:0;background:#fff}

@@ -65,9 +65,9 @@ const push=c=>server('PUT','/chats/'+c.id,JSON.stringify({mode:c.mode,title:c.ti
   .catch(()=>notice('This chat could not be saved to your account.'));
 const TIERS=['fast','pro','max'];
 const PLANS={free:1,pro:2,max:3}; // how many models each plan opens
-window.applyUser=({name,email,plan,used=0})=>{
+window.applyUser=({name,email,plan,used=0,limit})=>{
   Object.assign(window.auth,{name,plan:plan||'free'});
-  const max={free:100,pro:200,max:500}[plan]||100;
+  const max=limit||{free:100,pro:200,max:500}[plan]||100;
   $('limit').textContent=`${(plan||'free').toUpperCase()} · aaj ${used} / ${max} messages`;$('meter').max=max;$('meter').value=used;
   const open=PLANS[plan]||1;
   [...$('model').options].forEach((o,i)=>{o.value=MODELS[i];o.disabled=i>=open;o.textContent=MODELS[i]+(i>=open?' (upgrade)':'')});
@@ -117,7 +117,8 @@ function bubble(m,i,all){
     body+=`<div class="err">${esc(err)}</div>`;
     if(i===all.length-1)body+=`<button type="button" class="retry" data-retry>${icon('retry')}Retry</button>`;
   }
-  if(who==='ai'&&!live&&text)body+='<button type="button" class="act" data-copymsg>Copy</button>';
+  if(who==='ai'&&!live&&text)body+='<button type="button" class="act" data-copymsg>Copy</button><button type="button" class="act" data-say>🔊 Suno</button><button type="button" class="act" data-rate="1" aria-label="Achha jawab">👍</button><button type="button" class="act" data-rate="-1" aria-label="Kharab jawab">👎</button>';
+  if(who==='ai'&&!live&&!run&&i===all.length-1)body+='<button type="button" class="act" data-regen>Regenerate</button><button type="button" class="act" data-edit>Edit prompt</button>';
   return `<div class="msg ${who}"${live?' id="live"':''}>${body}</div>`;
 }
 const IDEAS={chat:['आज का खाना क्या बनाऊँ?','Explain inflation in simple words','Plan a 2-day trip to Jaipur'],code:['Debug my JavaScript error','Python में loop समझाओ','Make a responsive navbar']};
@@ -189,7 +190,7 @@ async function generate(c,msg){
     watch();
     const res=await fetch('/api/chat',{method:'POST',signal:job.ctrl.signal,
       headers:{'Content-Type':'application/json','X-CSRF-Token':window.auth.csrf},
-      body:JSON.stringify({mode:c.mode,model:TIERS[MODELS.indexOf(S.model)],messages:context(c,msg)})});
+      body:JSON.stringify({mode:c.mode,model:TIERS[MODELS.indexOf(S.model)],messages:context(c,msg),files:window.filesFor?.(msg)})});
     clearTimeout(slow);notice('');
     if(!res.ok){
       const data=await res.json().catch(()=>null);

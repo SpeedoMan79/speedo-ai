@@ -68,12 +68,15 @@
       } else if (time.value) until = new Date(Date.now() + time.value * 86_400_000).toISOString();
       if (confirm(`${u.email}: set ${plan.value.toUpperCase()}?`)) change(`/admin/users/${u.id}/plan`, { plan: plan.value, until });
     };
+    const cap = make('input', '', more);
+    cap.type = 'number'; cap.min = 1; cap.value = u.daily_limit ?? ''; cap.placeholder = 'Daily limit (blank = plan default)';
+    make('button', 'Save limit', more).onclick = () => change(`/admin/users/${u.id}/limit`, { limit: cap.value ? Number(cap.value) : null });
     const row = make('div', '', more, 'actions');
     make('button', 'Chats dekho', row).onclick = () => run(() => showChats(u));
     make('button', 'Reset limit', row).onclick = () => change(`/admin/users/${u.id}/reset-usage`, {});
     const style = make('textarea', '', more);
     style.rows = 3; style.maxLength = 2000; style.value = u.custom_instruction;
-    style.placeholder = 'Sirf is user ke liye style (khaali = normal)';
+    style.placeholder = 'Is user se kaise baat karni hai (khaali = normal)';
     make('button', 'Save style', more).onclick = () => change(`/admin/users/${u.id}/instruction`, { text: style.value });
     make('button', 'Delete chats', more, 'danger').onclick = () => {
       if (confirm(`${u.email} ki saari chats delete karein?`)) change(`/admin/users/${u.id}/delete-chats`, {});

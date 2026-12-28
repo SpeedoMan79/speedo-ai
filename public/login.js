@@ -56,7 +56,7 @@
       google.accounts.id.initialize({ client_id: googleClientId, nonce, callback: onCredential });
       google.accounts.id.renderButton(el('gbutton'), { theme: 'filled_blue', size: 'large', shape: 'pill', width: 260 });
       google.accounts.id.prompt(); // One Tap, when the browser allows it
-      say('Sign in to continue. Use your Google account.');
+      say('');
     } catch {
       say('Could not load Google sign-in. Open this page in Chrome, check your connection and reload.');
     }

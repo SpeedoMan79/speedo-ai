@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Speedo AI Admin</title>
-<link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="admin.css">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/admin.css">
+<link rel="stylesheet" href="/theme.css">
 </head>
 <body class="admin">
 <svg xmlns="http://www.w3.org/2000/svg" hidden>
@@ -18,7 +19,7 @@
 <header class="bar"><button id="open" aria-label="Menu"><svg class="i" aria-hidden="true"><use href="#menu-i"/></svg></button><b id="title">Dashboard</b></header>
 <dialog id="nav">
   <p class="brand">Speedo Admin</p>
-  <div id="tabs"><button data-tab="dash" class="on"><svg class="i" aria-hidden="true"><use href="#dash-i"/></svg>Dashboard</button><button data-tab="people"><svg class="i" aria-hidden="true"><use href="#users-i"/></svg>Users</button><button data-tab="config"><svg class="i" aria-hidden="true"><use href="#set-i"/></svg>Settings</button></div>
+  <div id="tabs"><button data-tab="dash" class="on"><svg class="i" aria-hidden="true"><use href="#dash-i"/></svg>Dashboard</button><button data-tab="people"><svg class="i" aria-hidden="true"><use href="#users-i"/></svg>Users</button><button data-tab="config"><svg class="i" aria-hidden="true"><use href="#set-i"/></svg>Settings</button><button data-tab="models">Models &amp; AI</button><button data-tab="logs">Error logs</button></div>
   <a href="/"><svg class="i" aria-hidden="true"><use href="#app-i"/></svg>App par wapas</a>
 </dialog>
 <main>
@@ -36,7 +37,10 @@
     <div class="card"><b>Poori app ki daily message limit</b><input id="cap" type="number" min="0" inputmode="numeric"><small>0 = koi limit nahi</small></div>
     <button class="main" id="saveAll">Save settings</button>
   </section>
+  <section id="models" hidden></section>
+  <section id="logs" hidden><button class="main" id="refresh">Refresh</button><div class="card" id="errors"></div></section>
 </main>
-<script src="admin.js"></script>
+<script src="/admin.js"></script>
+<script src="/admin-extra.js"></script>
 </body>
 </html>
