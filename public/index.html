@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Speedo AI</title>
-<meta name="claude:search" content="Speedo AI is a mobile-first AI assistant prototype with Chat and Coding modes. You can browse sample Hindi, English and code conversations, start new chats, copy code and change theme or model. Dark navy design with electric blue accents; replies stream from the app’s own server.">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -18,39 +17,51 @@
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 5h14v11H10l-5 4z"/></symbol>
   <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></symbol>
   <symbol id="i-retry" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 10-13h-7z"/></symbol>
 </svg>
-<div class="app">
+<div id="gate" hidden><h1>Speedo AI</h1><div id="gbutton"></div><p id="gateMsg" role="status"></p><p><small>Your chats are saved on our server, and the app admin can read them.<br>Aapki chats server par save hoti hain, admin unhe padh sakta hai aur jawabon ka style set kar sakta hai.</small></p></div>
+<div class="app" hidden>
   <header>
-    <button class="icon" id="menu" aria-label="Open chat history"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button>
-    <h1 class="sr">Speedo AI</h1>
-    <nav class="modes" id="modes" aria-label="Mode"><i></i><button data-m="chat">Chat</button><button data-m="code">Coding</button></nav>
-    <button class="icon" id="new" aria-label="New chat"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
-    <button class="icon" id="gear" aria-label="Settings"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg></button>
+    <button class="icon round" id="menu" aria-label="Open chat history"><svg class="i"><use href="#i-menu"/></svg></button>
+    <select id="model" aria-label="Model"><option>Speedo Fast</option><option>Speedo Pro</option><option>Speedo Max</option></select>
+    <span class="sp"></span>
+    <button class="icon round" id="new" aria-label="New chat"><svg class="i"><use href="#i-plus"/></svg></button>
   </header>
   <main id="log" aria-live="polite"></main>
+  <p id="announce"></p>
   <p id="notice" role="status"></p>
   <form id="form">
-    <textarea id="input" rows="1" aria-label="Message"></textarea>
-    <button class="send" id="send" aria-label="Send" disabled><svg class="i" aria-hidden="true"><use href="#i-send"/></svg></button>
+    <textarea id="input" rows="1" aria-label="Message" placeholder="Ask Speedo"></textarea>
+    <button type="button" class="icon round" id="mic" aria-label="Speak" hidden><svg class="i"><use href="#i-mic"/></svg></button>
+    <button class="send" id="send" aria-label="Send" disabled></button>
   </form>
 </div>
 
 <dialog id="drawer">
-  <p class="brand">Speedo AI</p>
-  <button class="primary" id="new2">New chat</button>
+  <p class="brand" tabindex="-1" autofocus>Speedo AI</p>
+  <input id="search" type="search" placeholder="Search chats" aria-label="Search chats">
+  <p class="label">Recents</p>
   <div id="history"></div>
-  <button class="plain" data-close>Close</button>
+  <div class="bar">
+    <button class="icon round" id="gear" aria-label="Settings"><svg class="i"><use href="#i-gear"/></svg></button>
+    <button class="primary pill" id="new2">+ New chat</button>
+  </div>
 </dialog>
 
 <dialog id="settings">
-  <h2>Settings</h2>
-  <label>Theme<select id="theme"><option value="dark">Dark navy</option><option value="light">Light</option></select></label>
-  <label>App passcode<input id="pass" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
-  <label id="modelField" hidden>Model label (the server picks the model by mode)<select id="model"><option>Speedo Fast</option><option>Speedo Pro</option><option>Speedo Code</option></select></label>
-  <button class="plain" id="reset">Delete all chats</button>
-  <button class="primary" data-close>Done</button>
+  <div class="top"><button class="icon round" data-close aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button><h2>Settings</h2></div>
+  <div class="box profile"><span id="avatar"></span><div><p id="who"></p><p id="mail"></p></div></div>
+  <p class="label">Plan aur usage</p>
+  <div class="box"><p id="limit"></p><progress id="meter" max="100" value="0"></progress></div>
+  <p class="label">App</p>
+  <div class="box"><label class="row">Theme<select id="theme"><option value="dark">Dark</option><option value="light">Light</option></select></label></div>
+  <p class="label">Data aur account</p>
+  <div class="box"><button id="reset">Delete all chats</button><button id="signout">Sign out</button></div>
 </dialog>
 
 <script src="app.js"></script>
+<script src="login.js"></script>
 </body>
 </html>

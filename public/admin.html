@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speedo AI Admin</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body class="admin">
+<svg xmlns="http://www.w3.org/2000/svg" hidden>
+  <symbol id="menu-i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="dash-i" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></symbol>
+  <symbol id="users-i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></symbol>
+  <symbol id="set-i" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></symbol>
+  <symbol id="app-i" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+</svg>
+<header class="bar"><button id="open" aria-label="Menu"><svg class="i" aria-hidden="true"><use href="#menu-i"/></svg></button><b id="title">Dashboard</b></header>
+<dialog id="nav">
+  <p class="brand">Speedo Admin</p>
+  <div id="tabs"><button data-tab="dash" class="on"><svg class="i" aria-hidden="true"><use href="#dash-i"/></svg>Dashboard</button><button data-tab="people"><svg class="i" aria-hidden="true"><use href="#users-i"/></svg>Users</button><button data-tab="config"><svg class="i" aria-hidden="true"><use href="#set-i"/></svg>Settings</button></div>
+  <a href="/"><svg class="i" aria-hidden="true"><use href="#app-i"/></svg>App par wapas</a>
+</dialog>
+<main>
+  <p id="msg" role="status">Loading…</p>
+  <section id="dash"><div id="stats"></div><div class="card"><b>Messages, last 7 days</b><div id="week"></div></div></section>
+  <section id="people" hidden>
+    <div id="users"><input id="q" placeholder="Search name or email" aria-label="Search users">
+      <select id="filter" aria-label="Filter"><option value="">All users</option><option value="paid">Pro / Max</option><option value="free">Free</option><option value="blocked">Blocked</option></select>
+      <div id="list"></div></div>
+    <div id="chats"></div>
+  </section>
+  <section id="config" hidden>
+    <div class="card"><b>AI instructions (sabke liye)</b><textarea id="all" rows="5" maxlength="2000"></textarea></div>
+    <div class="card"><b>Announcement (app me sabko dikhega)</b><textarea id="ann" rows="3" maxlength="2000"></textarea></div>
+    <div class="card"><b>Poori app ki daily message limit</b><input id="cap" type="number" min="0" inputmode="numeric"><small>0 = koi limit nahi</small></div>
+    <button class="main" id="saveAll">Save settings</button>
+  </section>
+</main>
+<script src="admin.js"></script>
+</body>
+</html>
