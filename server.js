@@ -2,14 +2,14 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { corsGuard, rateLimit, requirePasscode, validateChat } from './security.js';
-import { streamReply, describeError } from './gemini.js';
+import { streamReply, describeError, configProblems } from './ai.js';
 
 // Stop at startup if a required setting is missing
-for (const name of ['GEMINI_API_KEY', 'APP_PASSCODE']) {
-  if (!process.env[name]) {
-    console.error(`Missing environment variable: ${name}`);
-    process.exit(1);
-  }
+const problems = configProblems();
+if (!process.env.APP_PASSCODE) problems.push('Missing environment variable: APP_PASSCODE');
+if (problems.length) {
+  problems.forEach((p) => console.error(p));
+  process.exit(1);
 }
 
 const PORT = process.env.PORT || 3000;
