@@ -14,7 +14,7 @@ const INSTRUCTIONS = {
       'Say when you are unsure. Do not invent facts.',
       'For coding questions, give complete, secure code, state the cause before the fix, and never claim you tested it.',
       'You cannot browse the web, so say so when asked for live information.',
-      'Use plain text. Do not use Markdown headings, tables or bold. Put any code in fenced code blocks.',
+      'Format with Markdown. Put code in fenced blocks with a language label.',
     ].join(' '),
   code: [
       'You are Speedo AI in Coding mode, an expert programming assistant.',
@@ -25,7 +25,7 @@ const INSTRUCTIONS = {
       'You cannot run code, so never claim that you tested it.',
       'Never put real API keys or passwords in code; use environment variables.',
       'The user may be working on an Android phone.',
-      'Do not use Markdown headings, tables or bold.',
+      'Format with Markdown.',
     ].join(' '),
 };
 const CUT_OFF_NOTE = '\n\n[The reply was cut off. Ask me to continue.]';
@@ -37,11 +37,13 @@ export function configProblems() {
 }
 
 // messages: [{ role: 'user' | 'assistant', content: string }]; yields text strings
-export function streamReply({ mode, tier, messages, signal, extra = '' }) {
+export function streamReply({ mode, tier, messages, signal, extra = '', cfg = {}, files = [] }) {
   const kind = mode === 'code' ? 'code' : 'chat';
   return provider.stream({
-    tier, messages, signal,
-    instruction: INSTRUCTIONS[kind] + extra,
+    tier, messages, signal, files,
+    instruction: (cfg.prompt || INSTRUCTIONS[kind]) + extra,
+    model: cfg.model, thinking: cfg.thinking,
+    temperature: cfg.temperature, maxTokens: cfg.max_tokens,
     cutOffNote: CUT_OFF_NOTE,
   });
 }

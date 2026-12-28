@@ -7,5 +7,6 @@ export async function instructionsFor(user) {
   const row = (await query("SELECT value FROM app_settings WHERE key = 'instructions'")).rows[0];
   let extra = row?.value ? `\n${row.value}` : '';
   if (user.custom_instruction) extra += `\nStyle for this user: ${user.custom_instruction}\n${LIMITS}`;
+  if (user.own_instruction) extra += `\nUser preferences: ${user.own_instruction}\n${LIMITS}`;
   return extra;
 }

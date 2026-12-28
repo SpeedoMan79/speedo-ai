@@ -20,6 +20,8 @@ if (problems.length) {
   process.exit(1);
 }
 
+import { featureRoutes, loadModel, logError, modelConfig, fallbackOn } from './features.js';
+
 const PORT = process.env.PORT || 3000;
 const TIMEOUT_MS = 120_000;
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
@@ -43,6 +45,7 @@ app.use('/api', corsGuard);
 app.use('/api', authRoutes);
 app.use('/api', chatRoutes);
 app.use('/api', adminRoutes);
+app.use('/api', featureRoutes);
 
 // Order matters: limit attempts, check the login, read the body, then count usage
 app.post(
@@ -51,9 +54,10 @@ app.post(
   requireSameOrigin,
   requireUser,
   requireCsrf,
-  express.json({ limit: '256kb' }),
+  express.json({ limit: '8mb' }),
   validateChat,
   checkModel,
+  loadModel,
   useQuota,
   async (req, res) => {
     const { mode, tier, messages } = req.chat;
@@ -77,10 +81,22 @@ app.post(
     let gotText = false;
     try {
       const extra = await instructionsFor(req.user);
-      for await (const text of streamReply({ extra, mode, tier, messages, signal: stop.signal })) {
-        if (stop.signal.aborted) break;
-        gotText = true;
-        send({ type: 'delta', text });
+      const run = async (tier, cfg, note = '') => {
+        for await (const text of streamReply({ cfg, extra, mode, tier, messages, files: req.chat.files, signal: stop.signal })) {
+          if (stop.signal.aborted) break;
+          send({ type: 'delta', text: gotText ? text : note + text });
+          gotText = true;
+        }
+      };
+      try {
+        await run(tier, req.cfg);
+      } catch (err) {
+        const info = describeError(err);
+        if (gotText || tier === 'fast' || stop.signal.aborted || !['quota', 'busy'].includes(info.code) || !(await fallbackOn())) throw err;
+        const fast = await modelConfig('fast');
+        if (!fast.enabled) throw err;
+        await logError(info, err, req.user.id, req.chat, req.cfg.model);
+        await run('fast', fast, `_${tier.toUpperCase()} abhi busy hai, ye jawab Fast se hai._\n\n`);
       }
       if (stop.signal.aborted) throw new Error('Request aborted');
       if (!gotText) throw new Error('Empty reply');
@@ -92,12 +108,15 @@ app.post(
       const info = timedOut
         ? { status: 504, code: 'timeout', message: 'The reply took too long. Please try again.' }
         : describeError(err);
+      await logError(info, err, req.user.id, req.chat, req.cfg.model);
       console.error('Chat error:', info.code, err?.status ?? '', err?.message);
+      const detail = { code: info.code, message: info.message, status: info.status, mode: tier,
+        ...(req.user.role === 'admin' && { provider: String(err?.message || '').slice(0, 300) }) };
       if (res.headersSent) {
-        send({ type: 'error', code: info.code, message: info.message });
+        send({ type: 'error', ...detail });
         res.end();
       } else {
-        res.status(info.status).json({ error: { code: info.code, message: info.message } });
+        res.status(info.status).json({ error: detail });
       }
     } finally {
       clearTimeout(timer);
@@ -110,6 +129,8 @@ app.use('/api', (req, res) => {
 });
 
 app.use(express.static(publicDir));
+app.get(/^\/admin(\/.*)?$/, (req, res) => res.sendFile(path.join(publicDir, 'admin.html')));
+app.get(/^\/(c\/\d+|settings)$/, (req, res) => res.sendFile(path.join(publicDir, 'index.html')));
 
 // Bad JSON, oversized requests and unexpected errors
 app.use((err, req, res, next) => {

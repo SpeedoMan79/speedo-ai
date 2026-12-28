@@ -1,0 +1,3 @@
+ALTER TABLE model_config ADD COLUMN IF NOT EXISTS temperature REAL;
+ALTER TABLE model_config ADD COLUMN IF NOT EXISTS max_tokens INT;
+ALTER TABLE error_logs ADD COLUMN IF NOT EXISTS user_id BIGINT;

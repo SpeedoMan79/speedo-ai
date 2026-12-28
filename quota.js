@@ -14,7 +14,7 @@ const TODAY = "(now() AT TIME ZONE 'Asia/Kolkata')::date";
 
 // Counts one message; refuses when today's limit is used up
 export async function useQuota(req, res, next) {
-  const limit = LIMITS[req.user.plan] ?? LIMITS.free;
+  const limit = req.user.daily_limit ?? LIMITS[req.user.plan] ?? LIMITS.free;
   const cap = (await query(`SELECT COALESCE((SELECT value::int FROM app_settings WHERE key = 'app_limit'), 0) AS cap,
     COALESCE((SELECT sum(count) FROM usage WHERE day = ${TODAY}), 0)::int AS total`)).rows[0];
   if (cap.cap > 0 && cap.total >= cap.cap) {

@@ -24,19 +24,32 @@ const toStep = ({ role, content }) => ({
 
 const problem = (message, code, status) => Object.assign(new Error(message), { code, status });
 
-export async function* stream({ tier, instruction, cutOffNote, messages, signal }) {
-  const { model, thinking } = MODELS[tier] || MODELS.fast;
+export async function* stream({ tier, model: chosen, thinking: level, temperature, maxTokens, files = [], instruction, cutOffNote, messages, signal }) {
+  const base = MODELS[tier] || MODELS.fast;
+  const model = chosen || base.model;
+  const thinking = level || base.thinking;
 
   // The SDK ignores its own timeout option when a signal is passed, so combine both
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
   const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
 
+  const input = messages.map(toStep);
+  for (const f of files) {
+    input.at(-1).content.push(f.mime === 'text/plain'
+      ? { type: 'text', text: `File ${f.name}:\n${Buffer.from(f.data, 'base64').toString('utf8').slice(0, 60_000)}` }
+      : { type: f.mime === 'application/pdf' ? 'document' : 'image', mime_type: f.mime, data: f.data });
+  }
+
   const events = await getClient().interactions.create(
     {
       model,
       system_instruction: instruction,
-      input: messages.map(toStep),
-      generation_config: { thinking_level: thinking },
+      input,
+      generation_config: {
+        thinking_level: thinking,
+        ...(temperature != null && { temperature }),
+        ...(maxTokens && { max_output_tokens: maxTokens }),
+      },
       store: false,
       stream: true,
     },

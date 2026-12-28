@@ -10,7 +10,7 @@ const userId = (req) => (/^[1-9]\d{0,8}$/.test(req.params.id) ? Number(req.param
 
 adminRoutes.get('/admin/users', ...read, async (req, res) => {
   const { rows } = await query(`
-    SELECT u.id, u.email, u.name, u.role, u.status, u.plan, u.plan_expires_at, u.last_login_at, u.custom_instruction, u.custom_off,
+    SELECT u.id, u.email, u.name, u.role, u.status, u.plan, u.plan_expires_at, u.last_login_at, u.custom_instruction, u.custom_off, u.daily_limit,
       (SELECT count(*)::int FROM chats c WHERE c.user_id = u.id) AS chats,
       COALESCE((SELECT count FROM usage g WHERE g.user_id = u.id AND g.day = (now() AT TIME ZONE 'Asia/Kolkata')::date), 0) AS today
     FROM users u ORDER BY u.last_login_at DESC`);

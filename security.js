@@ -128,6 +128,13 @@ export function validateChat(req, res, next) {
   }
   while (recent[0].role !== 'user') recent.shift();
 
-  req.chat = { mode, tier: model, messages: recent };
+  const { files = [] } = req.body;
+  const types = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf', 'text/plain'];
+  if (!Array.isArray(files) || files.length > 3 || !files.every((f) => isObject(f) && types.includes(f.mime)
+      && typeof f.name === 'string' && typeof f.data === 'string' && /^[A-Za-z0-9+/]+=*$/.test(f.data))
+      || files.reduce((n, f) => n + f.data.length, 0) > 7_000_000) {
+    return fail(res, 400, 'bad_file', 'Only images, PDF, TXT or MD up to 5 MB.');
+  }
+  req.chat = { mode, tier: model, messages: recent, files };
   next();
 }

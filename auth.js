@@ -36,7 +36,7 @@ export function requireSameOrigin(req, res, next) {
 export async function requireUser(req, res, next) {
   const token = cookie(req, SESSION);
   const found = /^[\w-]{43}$/.test(token) && (await query(
-    `SELECT u.id, u.email, u.name, u.role, u.custom_instruction, u.custom_off, CASE WHEN u.plan_expires_at <= now() THEN 'free' ELSE u.plan END AS plan, s.csrf_token, s.token_hash
+    `SELECT u.id, u.email, u.name, u.role, u.custom_instruction, u.custom_off, u.daily_limit, u.own_instruction, CASE WHEN u.plan_expires_at <= now() THEN 'free' ELSE u.plan END AS plan, s.csrf_token, s.token_hash
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now() AND u.status = 'active'`,
     [sha(token)])).rows[0];
@@ -118,7 +118,7 @@ authRoutes.get('/auth/me', requireUser, async (req, res) => {
   const today = (await query("SELECT count FROM usage WHERE user_id = $1 AND day = (now() AT TIME ZONE 'Asia/Kolkata')::date", [req.user.id])).rows[0]?.count || 0;
   const notice = (await query("SELECT value FROM app_settings WHERE key = 'announcement'")).rows[0]?.value || '';
   const { email, name, role, plan, csrf_token: csrfToken } = req.user;
-  res.set('Cache-Control', 'no-store').json({ user: { email, name, role, plan, used: today }, notice, csrfToken });
+  res.set('Cache-Control', 'no-store').json({ user: { email, name, role, plan, used: today, limit: req.user.daily_limit }, notice, csrfToken });
 });
 
 authRoutes.post('/auth/logout', requireSameOrigin, requireUser, requireCsrf, async (req, res) => {
