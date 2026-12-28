@@ -1,12 +1,20 @@
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { corsGuard, rateLimit, requirePasscode, validateChat } from './security.js';
+import { corsGuard, rateLimit, validateChat } from './security.js';
 import { streamReply, describeError, configProblems } from './ai.js';
+import { authRoutes, requireUser, requireSameOrigin, requireCsrf } from './auth.js';
+import { migrate } from './db.js';
+import { useQuota, refund, checkModel } from './quota.js';
+import { chatRoutes } from './chats.js';
+import { adminRoutes } from './admin.js';
+import { instructionsFor } from './instructions.js';
 
 // Stop at startup if a required setting is missing
 const problems = configProblems();
-if (!process.env.APP_PASSCODE) problems.push('Missing environment variable: APP_PASSCODE');
+for (const name of ['DATABASE_URL', 'GOOGLE_CLIENT_ID', 'ADMIN_EMAILS']) {
+  if (!process.env[name]) problems.push(`Missing environment variable: ${name}`);
+}
 if (problems.length) {
   problems.forEach((p) => console.error(p));
   process.exit(1);
@@ -32,16 +40,23 @@ app.use((req, res, next) => {
 app.get('/healthz', (req, res) => res.json({ ok: true }));
 
 app.use('/api', corsGuard);
+app.use('/api', authRoutes);
+app.use('/api', chatRoutes);
+app.use('/api', adminRoutes);
 
-// Order matters: limit attempts, check the passcode, then read the body
+// Order matters: limit attempts, check the login, read the body, then count usage
 app.post(
   '/api/chat',
   rateLimit,
-  requirePasscode,
+  requireSameOrigin,
+  requireUser,
+  requireCsrf,
   express.json({ limit: '256kb' }),
   validateChat,
+  checkModel,
+  useQuota,
   async (req, res) => {
-    const { mode, messages } = req.chat;
+    const { mode, tier, messages } = req.chat;
     const stop = new AbortController();
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; stop.abort(); }, TIMEOUT_MS);
@@ -59,9 +74,10 @@ app.post(
       res.write(`data: ${JSON.stringify(event)}\n\n`);
     };
 
+    let gotText = false;
     try {
-      let gotText = false;
-      for await (const text of streamReply({ mode, messages, signal: stop.signal })) {
+      const extra = await instructionsFor(req.user);
+      for await (const text of streamReply({ extra, mode, tier, messages, signal: stop.signal })) {
         if (stop.signal.aborted) break;
         gotText = true;
         send({ type: 'delta', text });
@@ -71,6 +87,7 @@ app.post(
       send({ type: 'done' });
       res.end();
     } catch (err) {
+      if (!gotText && !res.destroyed) await refund(req.user.id);
       if (res.destroyed) return; // the user has already left
       const info = timedOut
         ? { status: 504, code: 'timeout', message: 'The reply took too long. Please try again.' }
@@ -104,6 +121,8 @@ app.use((err, req, res, next) => {
   if (status === 500) console.error(err);
   res.status(status).json({ error: { code: status === 500 ? 'server_error' : 'bad_request', message } });
 });
+
+await migrate();
 
 app.listen(PORT, '0.0.0.0', (error) => {
   if (error) throw error;

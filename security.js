@@ -1,12 +1,9 @@
 import cors from 'cors';
-import { createHash, timingSafeEqual } from 'node:crypto';
 
 const MINUTE = 60_000;
 const LIMITS = {
   requestsPerMinute: 15,
-  failedPasscodes: 5,
-  lockoutMs: 15 * MINUTE,
-  chatMessage: 8_000,    // characters in one Chat message
+  chatMessage: 24_000,    // characters in one Chat message
   codeMessage: 24_000,   // characters in one Coding message
   history: 60_000,       // total characters sent to Gemini
   historyMessages: 20,   // recent messages sent to Gemini
@@ -35,7 +32,7 @@ export function corsGuard(req, res, next) {
   return cors({
     origin: origin || false,
     methods: ['POST'],
-    allowedHeaders: ['Content-Type', 'X-App-Passcode'],
+    allowedHeaders: ['Content-Type', 'X-CSRF-Token'],
     maxAge: 600,
   })(req, res, next);
 }
@@ -43,7 +40,6 @@ export function corsGuard(req, res, next) {
 /* ---------- IP rate limiting (in memory, resets on restart) ---------- */
 
 const requests = new Map(); // ip -> { count, resetAt }
-const failures = new Map(); // ip -> { count, resetAt }
 
 function current(map, ip) {
   const entry = map.get(ip);
@@ -66,38 +62,21 @@ function tooMany(res, resetAt, message) {
 
 // Remove expired entries so memory does not keep growing
 setInterval(() => {
-  for (const map of [requests, failures]) {
+  for (const map of [requests]) {
     for (const ip of map.keys()) current(map, ip);
   }
 }, 5 * MINUTE).unref();
 
 export function rateLimit(req, res, next) {
-  const entry = hit(requests, req.ip, MINUTE);
+  const entry = hit(requests, clientIp(req), MINUTE);
   if (entry.count > LIMITS.requestsPerMinute) {
     return tooMany(res, entry.resetAt, 'Too many messages. Wait a minute and try again.');
   }
   next();
 }
 
-/* ---------- Passcode ---------- */
-
-// Hashing gives equal lengths, so the comparison takes constant time
-const digest = (text) => createHash('sha256').update(text, 'utf8').digest();
-
-export function requirePasscode(req, res, next) {
-  const locked = current(failures, req.ip);
-  if (locked && locked.count >= LIMITS.failedPasscodes) {
-    return tooMany(res, locked.resetAt, 'Too many wrong passcodes. Try again later.');
-  }
-  const expected = process.env.APP_PASSCODE;
-  const given = req.get('x-app-passcode') || '';
-  if (!expected || !given || !timingSafeEqual(digest(given), digest(expected))) {
-    if (given) hit(failures, req.ip, LIMITS.lockoutMs);
-    return fail(res, 401, 'wrong_passcode', 'Enter the correct app passcode.');
-  }
-  failures.delete(req.ip);
-  next();
-}
+// Render sits behind Cloudflare, which sets this header
+export const clientIp = (req) => req.get('cf-connecting-ip') || req.ip;
 
 /* ---------- Chat request validation ---------- */
 
@@ -107,7 +86,10 @@ export function validateChat(req, res, next) {
   if (!req.is('application/json') || !isObject(req.body)) {
     return fail(res, 400, 'bad_request', 'Send the request as a JSON object.');
   }
-  const { mode, messages } = req.body;
+  const { mode, messages, model = 'fast' } = req.body;
+  if (!['fast', 'pro', 'max'].includes(model)) {
+    return fail(res, 400, 'bad_model', 'Unknown model.');
+  }
   if (mode !== 'chat' && mode !== 'code') {
     return fail(res, 400, 'bad_mode', 'Mode must be "chat" or "code".');
   }
@@ -146,6 +128,6 @@ export function validateChat(req, res, next) {
   }
   while (recent[0].role !== 'user') recent.shift();
 
-  req.chat = { mode, messages: recent };
+  req.chat = { mode, tier: model, messages: recent };
   next();
 }

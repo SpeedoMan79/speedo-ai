@@ -3,16 +3,11 @@ import { GoogleGenAI } from '@google/genai';
 
 export const missingConfig = () => (process.env.GEMINI_API_KEY ? [] : ['GEMINI_API_KEY']);
 
-// Optional CHAT_MODEL and CODE_MODEL variables change models without editing code
-const MODES = {
-  chat: {
-    model: process.env.CHAT_MODEL || 'gemini-3.5-flash-lite',
-    thinking: 'low',
-  },
-  code: {
-    model: process.env.CODE_MODEL || 'gemini-3.8-flash',
-    thinking: 'medium',
-  },
+// Optional FAST_MODEL, PRO_MODEL and MAX_MODEL variables change models without editing code
+const MODELS = {
+  fast: { model: process.env.FAST_MODEL || 'gemini-3.5-flash-lite', thinking: 'low' },
+  pro: { model: process.env.PRO_MODEL || 'gemini-3.8-flash', thinking: 'medium' },
+  max: { model: process.env.MAX_MODEL || 'gemini-3.8-flash', thinking: 'high' },
 };
 
 const TIMEOUT_MS = 110_000; // below the 120 s limit in server.js
@@ -29,8 +24,8 @@ const toStep = ({ role, content }) => ({
 
 const problem = (message, code, status) => Object.assign(new Error(message), { code, status });
 
-export async function* stream({ mode, instruction, cutOffNote, messages, signal }) {
-  const { model, thinking } = MODES[mode] || MODES.chat;
+export async function* stream({ tier, instruction, cutOffNote, messages, signal }) {
+  const { model, thinking } = MODELS[tier] || MODELS.fast;
 
   // The SDK ignores its own timeout option when a signal is passed, so combine both
   const timeout = AbortSignal.timeout(TIMEOUT_MS);

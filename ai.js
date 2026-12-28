@@ -12,6 +12,7 @@ const INSTRUCTIONS = {
       'Reply in the language of the user’s latest message: Hindi, English or Hinglish, in the same script.',
       'Keep answers clear and short enough to read on a phone, unless the user asks for detail.',
       'Say when you are unsure. Do not invent facts.',
+      'For coding questions, give complete, secure code, state the cause before the fix, and never claim you tested it.',
       'You cannot browse the web, so say so when asked for live information.',
       'Use plain text. Do not use Markdown headings, tables or bold. Put any code in fenced code blocks.',
     ].join(' '),
@@ -36,11 +37,11 @@ export function configProblems() {
 }
 
 // messages: [{ role: 'user' | 'assistant', content: string }]; yields text strings
-export function streamReply({ mode, messages, signal }) {
+export function streamReply({ mode, tier, messages, signal, extra = '' }) {
   const kind = mode === 'code' ? 'code' : 'chat';
   return provider.stream({
-    mode: kind, messages, signal,
-    instruction: INSTRUCTIONS[kind],
+    tier, messages, signal,
+    instruction: INSTRUCTIONS[kind] + extra,
     cutOffNote: CUT_OFF_NOTE,
   });
 }
